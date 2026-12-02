@@ -1,5 +1,5 @@
 #include <iostream>
-#include "project.h"
+#include "rsa.h"
 using namespace std;
 
 // Every exponent can be written as a sum of powers of 2
@@ -18,4 +18,22 @@ uint64 mod_exp(uint64 b, uint64 n, uint64 m) {
         n = n / 2; // removes last binary bit of n
     }
     return x;
+}
+
+uint64 encrypt(uint64 M, uint64 n, uint64 e) {
+    // M = og message, e = public exponent, n = rsa modulus
+    if (M >= n) { // if message is greater than or equal to modulus
+        // we want message in range and we dont want different alphabets/nums to have the same index
+        throw std::invalid_argument("Message must be less than n");
+    }
+
+    return mod_exp(M, e, n); 
+}
+
+uint64 decrypt(uint64 C, uint64 n, uint64 d) {
+    // C = encrypted message, d = private exponent, n = rsa modulus
+    if (C >= n) {
+        throw std::invalid_argument("Ciphertext must be less than n");
+    }
+    return mod_exp(C, d, n);
 }
