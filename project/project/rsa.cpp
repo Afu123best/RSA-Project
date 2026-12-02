@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cctype>
 #include "rsa.h"
 using namespace std;
 
@@ -61,7 +62,7 @@ int block_size(uint64 n) { // rsa modulus n
 }
 
 
-string encrypt_text(string text, uint64 n, uint64 e) {
+string encrypt_text(const string& text, uint64 n, uint64 e) {
     int k = block_size(n); // we get block size so we know how many letters we can safely fit in one rsa message
     // keep only letters and convert them to uppercase
     string clean = "";
@@ -107,7 +108,7 @@ string encrypt_text(string text, uint64 n, uint64 e) {
 }
 
 
-string decrypt_text(string blocks, uint64 n, uint64 d) {
+string decrypt_text(const string& blocks, uint64 n, uint64 d) {
     int k = block_size(n); // block size so we know how many letters can fit into one message
     string result = "";
     if (blocks == "") {
