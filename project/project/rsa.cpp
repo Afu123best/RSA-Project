@@ -97,6 +97,37 @@ uint64 mod_inverse(uint64 a, uint64 m) {
     return r;
 }
 
+// checks whether n is prime using trial division
+bool is_prime(uint64 n) {
+    if (n < 2) { // 0 and 1 are not prime
+        return false;
+    }
+    // if n has a divisor other than 1 and n, the smaller one is at most the square root of n
+    // so we can stop once d * d goes past n
+    for (uint64 d = 2; d <= n / d; d++) { // d <= n / d means the same as d * d <= n but cant overflow
+        if (n % d == 0) { // d divides n so n is composite
+            return false;
+        }
+    }
+    return true; // no divisor found, so n is prime
+}
+
+// builds the rsa public modulus n and private exponent d from two primes p, q and public exponent e
+void generate_keys(uint64 p, uint64 q, uint64 e, uint64& n, uint64& d) {
+    // p and q are the primes, e = public exponent, n and d are passed by reference so we can return them
+    if (!is_prime(p) || !is_prime(q)) { // both of them have to be prime
+        throw std::invalid_argument("p and q must both be prime");
+    }
+    if (p == q) { // n would be p squared and phi would no longer be (p - 1)(q - 1)
+        throw std::invalid_argument("p and q must be different");
+    }
+    uint64 phi = (p - 1) * (q - 1); // Euler's totient of n, safe to compute since p and q are prime so both are at least 2
+    if (e <= 1 || e >= phi || gcd(e, phi) != 1) { // e must be in range and share no factor with phi or it has no inverse
+        throw std::invalid_argument("e must be between 1 and phi and coprime to phi");
+    }
+    n = p * q; // public modulus, fits in 64 bits since p and q are below 2^31
+    d = mod_inverse(e, phi); // private exponent, e * d leaves remainder 1 when divided by phi
+}
 
 
 uint64 encrypt(uint64 M, uint64 n, uint64 e) {
