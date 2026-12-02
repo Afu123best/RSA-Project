@@ -1,7 +1,26 @@
 #include <iostream>
 #include <cctype>
+#include <vector>
 #include "rsa.h"
 using namespace std;
+
+
+// multiplies two numbers under a modulus without ever forming a * b
+uint64 mul_mod(uint64 a, uint64 b, uint64 m) {
+    // a and b are the numbers being multiplied, m = modulus
+    a = a % m; // reduce a first so it is already in range
+    b = b % m; // same for b
+    uint64 result = 0; // result is our accumulator and stores the answer so far
+    // we start with 0 as it is our additive identity, same way mod_exp starts with 1
+    while (b > 0) { // processes b one binary bit at a time
+        if (b % 2 == 1) { // checks if the current bit of b is 1
+            result = (result + a) % m; // bit is 1 so the current multiple of a must be included
+        }
+        a = (a + a) % m; // a doubles every step regardless of the bit, % m keeps it below m
+        b = b / 2; // removes last binary bit of b
+    }
+    return result;
+}
 
 // Every exponent can be written as a sum of powers of 2
 uint64 mod_exp(uint64 b, uint64 n, uint64 m) {
