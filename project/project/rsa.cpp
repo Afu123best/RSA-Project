@@ -80,6 +80,24 @@ long long extended_gcd(long long a, long long b, long long& s, long long& t) {
     return g;
 }
 
+// finds the number x between 0 and m - 1 such that a * x leaves remainder 1 when divided by m
+uint64 mod_inverse(uint64 a, uint64 m) {
+    // a = number we want the inverse of, m = modulus
+    long long s, t; // s and t get filled in by extended_gcd
+    long long g = extended_gcd((long long)a, (long long)m, s, t); // g = s*a + t*m
+    if (g != 1) { // an inverse only exists when a and m share no common factor
+        throw std::invalid_argument("no inverse");
+    }
+    // g = 1 means s*a + t*m = 1, so s*a leaves remainder 1 mod m and s is an inverse
+    // but s can be negative so we bring it into the range 0 to m - 1
+    long long r = s % (long long)m; // the cast to long long matters, if m stays uint64 then a negative s turns into a huge positive number
+    if (r < 0) { // % can leave a negative remainder in C++
+        r += m; // adding m shifts it into the valid range
+    }
+    return r;
+}
+
+
 
 uint64 encrypt(uint64 M, uint64 n, uint64 e) {
     // M = og message, e = public exponent, n = rsa modulus
