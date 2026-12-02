@@ -37,3 +37,112 @@ uint64 decrypt(uint64 C, uint64 n, uint64 d) {
     }
     return mod_exp(C, d, n);
 }
+
+// deciding how many letters fit into one rsa message block
+int block_size(uint64 n) { // rsa modulus n
+    if (25 >= n) { // smallest block candidate is 25 representing z, if 25 is greater than or equal to n, we cant even fit 1 letter
+        // rsa message block must be strictly smaller
+        throw std::invalid_argument("Modulus too small");
+    }
+
+    uint64 z = 25; // largest possible one letter block
+    int k = 1; // currently, one letter fits
+
+    while (k < 9) { // 9 cos uint64 has max capacity of 2^63 so it can fit 9 z(s) at max
+        uint64 next = z * 100 + 25; 
+        // calculate the largest possible block with one additional letter
+        if (next >= n) { // we check if the new candidate even fits
+            break;
+        }
+        z = next; // update
+        k++; // letter increased
+    }
+    return k;
+}
+
+
+string encrypt_text(string text, uint64 n, uint64 e) {
+    int k = block_size(n); // we get block size so we know how many letters we can safely fit in one rsa message
+    // keep only letters and convert them to uppercase
+    string clean = "";
+    for (int i = 0; i < text.length(); i++) {
+        char c = text[i];
+        // we use unsigned char as some chars can have numeric values that dont fall in signed char and we use static cast for conversion
+        if (isalpha(static_cast<unsigned char>(c))) { // isalpha checks whether the character is a letter
+            clean += toupper(static_cast<unsigned char>(c)); // we add the uppercase letter to our message
+        }
+    }
+    while (clean.length() % k != 0) { // since every block must contain exactly k letters
+        // if that isnt the case we add X till length is fully divisible by k
+        clean += 'X';
+    }
+    // convert each block into a number and encrypt it
+    string result = ""; // this will store our final message
+    int width = to_string(n).length(); // determines how many digits every ciphertext block must have
+
+    // we have two loops cos M is reset at every block e.g. if we have STOP, after ST M will be reset to process OP
+    // moreover, we process two letters at a time cos our rsa modulus is 2537 and it cant handle more than 2
+    for (int i = 0; i < clean.length(); i += k) {
+        // we process one block at a time and move through the cleaned message in jumps of k
+        uint64 M = 0;
+        // convert k letters into one number
+        for (int j = 0; j < k; j++) {
+            M = M * 100 + (clean[i + j] - 'A'); 
+            // x 100 shifts letter making room for another
+        }
+        // encrypt the number
+        uint64 C = encrypt(M, n, e);
+        // convert ciphertext to a string
+        string block = to_string(C);
+        while (block.length() < width) { // to make sure block has required width we add required num of 0s at front
+            block = '0' + block;
+        }
+        // separate ciphertext blocks with one space
+        if (result != "") { // if result contains smth, we add space
+            result += ' ';
+        }
+        result += block;
+    }
+    return result;
+}
+
+
+string decrypt_text(string blocks, uint64 n, uint64 d) {
+    int k = block_size(n); // block size so we know how many letters can fit into one message
+    string result = "";
+    if (blocks == "") {
+        return "";
+    }
+    uint64 num = 0; // running variable for num we're currently processing
+    // Read the ciphertext one character at a time
+    for (int i = 0; i <= blocks.length(); i++) {
+        // If we reach a space or the end, we have a complete number
+        if (i == blocks.length() || blocks[i] == ' ') { // we separate the numbers like if we have 2345 6784, we handle them both separately
+            // decrypt the number (one block basically)
+            uint64 M = decrypt(num, n, d);
+            string block = "";
+            // extract k letters from right to left
+            for (int j = 0; j < k; j++) { 
+                uint64 value = M % 100; // we extract last two digits
+                M = M / 100; // process the remaining block
+                // check whether the value represents a valid letter
+                if (value > 25) {
+                    throw std::invalid_argument("Invalid decrypted value");
+                }
+                // convert the value into a letter
+                char c = 'A' + value;
+                // add the letter to the beginning
+                block = c + block;
+            }
+            result += block;
+            // Reset num for the next ciphertext block
+            num = 0;
+        }
+        else { // in the case we havent reached a space or the end of the num
+            // build the current number digit by digit
+            num = num * 10 + (blocks[i] - '0'); // subtracting 0 gives numerical val
+        }
+    }
+    return result;
+}
+
