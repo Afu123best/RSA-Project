@@ -40,6 +40,17 @@ uint64 mod_exp(uint64 b, uint64 n, uint64 m) {
     return x;
 }
 
+// finds the greatest common divisor using the euclidean algorithm
+uint64 gcd(uint64 a, uint64 b) {
+    // a and b are the two numbers we want the gcd of
+    while (b != 0) { // we keep going until the remainder becomes 0
+        uint64 r = a % b; // remainder of a divided by b
+        a = b; // b becomes the new a
+        b = r; // remainder becomes the new b
+    }
+    return a; // when b hits 0, a holds the gcd, which also gives gcd(a, 0) = a
+}
+
 uint64 encrypt(uint64 M, uint64 n, uint64 e) {
     // M = og message, e = public exponent, n = rsa modulus
     if (M >= n) { // if message is greater than or equal to modulus
