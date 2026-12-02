@@ -51,6 +51,36 @@ uint64 gcd(uint64 a, uint64 b) {
     return a; // when b hits 0, a holds the gcd, which also gives gcd(a, 0) = a
 }
 
+// finds g = gcd(a, b) along with s and t such that g = s*a + t*b
+long long extended_gcd(long long a, long long b, long long& s, long long& t) {
+    // a and b are the two numbers, s and t are passed by reference so we can return them too
+    vector<long long> quotients; // saves every quotient from the forward division
+    long long r0 = a; // r0 and r1 are the current pair of remainders
+    long long r1 = b;
+    // step 1: divide forward
+    while (r1 != 0) { // we keep dividing till the remainder becomes 0
+        quotients.push_back(r0 / r1); // save the quotient, we need it for the backward step
+        long long r = r0 % r1; // remainder of this division
+        r0 = r1; // r1 becomes the new r0
+        r1 = r; // remainder becomes the new r1
+    }
+    // r0 is now the gcd since r1 hit 0
+    long long g = r0;
+    // step 2: substitute backward
+    long long x = 1; // we start with g = 1*g + 0*0
+    long long y = 0;
+    for (int i = quotients.size() - 1; i >= 0; i--) { // go from the last quotient to the first
+        long long q = quotients[i];
+        long long next = x - q * y; // new y, we need the old x and y so we cant overwrite them yet
+        x = y; // y becomes the new x
+        y = next;
+    }
+    s = x; // now g = x*a + y*b
+    t = y;
+    return g;
+}
+
+
 uint64 encrypt(uint64 M, uint64 n, uint64 e) {
     // M = og message, e = public exponent, n = rsa modulus
     if (M >= n) { // if message is greater than or equal to modulus
